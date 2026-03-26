@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#08090a">
+<meta name="description" content="FlowGuard — The focus OS for deep workers. Pomodoro timer, wellness nudges, streaks.">
+<title>FlowGuard — Focus OS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08090a;--s1:#0f1012;--s2:#161719;--s3:#1c1e21;--s4:#242628;
+  --b0:rgba(255,255,255,.05);--b1:rgba(255,255,255,.09);--b2:rgba(255,255,255,.15);--b3:rgba(255,255,255,.24);
+  --t0:#f0ede8;--t1:#9b9890;--t2:#5c5a55;--t3:#35332e;
+  --lime:#c8f060;--lime2:rgba(200,240,96,.1);--lime3:rgba(200,240,96,.04);
+  --teal:#5fffc2;--teal2:rgba(95,255,194,.1);
+  --amb:#ffbe5c;--amb2:rgba(255,190,92,.1);
+  --red:#ff6b6b;--red2:rgba(255,107,107,.1);
+  --blue:#6eb5ff;
+  --gold:#f5c842;--gold2:rgba(245,200,66,.12);
+  --r:14px;--rsm:10px;--rlg:20px;
+  --fn:'Instrument Sans',system-ui,sans-serif;
+  --fd:'Syne',system-ui,sans-serif;
+  --fm:'JetBrains Mono',monospace;
+}
+html{font-size:14px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--t0);font-family:var(--fn);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+.screen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);transition:opacity .4s,transform .4s}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.97)}
+.ob-wrap{width:100%;max-width:400px;padding:24px 20px;display:flex;flex-direction:column;gap:0;position:relative;z-index:1}
+.ob-step{display:none;flex-direction:column;align-items:center;text-align:center;gap:16px;animation:fadeUp .4s ease}
+.ob-step.active{display:flex}
+.ob-icon{font-size:48px;line-height:1}
+.ob-title{font-family:var(--fd);font-size:24px;font-weight:800;color:var(--t0);letter-spacing:-.5px}
+.ob-title em{color:var(--lime);font-style:normal}
+.ob-sub{font-size:14px;color:var(--t1);line-height:1.7;max-width:300px}
+.ob-input{width:100%;padding:13px 16px;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);color:var(--t0);font-family:var(--fn);font-size:14px;outline:none;transition:border-color .2s;margin-top:4px}
+.ob-input:focus{border-color:var(--lime)}
+.ob-input::placeholder{color:var(--t2)}
+.ob-dots{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.ob-dot{width:6px;height:6px;border-radius:50%;background:var(--b2);transition:all .3s}
+.ob-dot.on{width:20px;border-radius:3px;background:var(--lime)}
+.ob-btn{width:100%;padding:14px;background:var(--lime);border:none;border-radius:var(--r);color:#060800;font-family:var(--fd);font-size:15px;font-weight:800;cursor:pointer;transition:opacity .15s;margin-top:4px}
+.ob-btn:hover{opacity:.9}
+.ob-skip{background:none;border:none;color:var(--t2);font-family:var(--fn);font-size:12px;cursor:pointer;padding:8px;transition:color .2s}
+.ob-skip:hover{color:var(--t1)}
+.ob-feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;text-align:left}
+.ob-feat{background:var(--s2);border:1px solid var(--b0);border-radius:var(--r);padding:12px}
+.ob-feat-icon{font-size:20px;margin-bottom:6px}
+.ob-feat-name{font-size:12px;font-weight:600;color:var(--t0);margin-bottom:2px}
+.ob-feat-desc{font-size:11px;color:var(--t2);line-height:1.5}
+.app-screen{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding-bottom:60px}
+.app{width:100%;max-width:460px;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.app>*{animation:fadeUp .4s ease both}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 6px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-name{font-family:var(--fd);font-size:20px;font-weight:800;letter-spacing:-.4px}
+.brand-name em{color:var(--lime);font-style:normal}
+.user-greeting{font-size:11px;color:var(--t2);margin-top:1px}
+.hdr-r{display:flex;align-items:center;gap:6px}
+.streak-pill{display:flex;align-items:center;gap:4px;background:var(--s2);border:1px solid var(--b1);border-radius:100px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--amb);font-family:var(--fd)}
+.pro-badge{display:inline-flex;align-items:center;gap:3px;background:var(--gold2);border:1px solid rgba(245,200,66,.22);border-radius:100px;padding:3px 8px;font-size:10px;font-weight:700;color:var(--gold);font-family:var(--fd)}
+.icon-btn{width:34px;height:34px;background:var(--s2);border:1px solid var(--b1);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--t2);transition:all .18s;flex-shrink:0}
+.icon-btn:hover{background:var(--s3);border-color:var(--b2);color:var(--t0)}
+.icon-btn svg{width:15px;height:15px}
+.banner{border-radius:var(--r);padding:11px 14px;display:flex;align-items:center;gap:10px}
+.banner-icon{font-size:18px;flex-shrink:0}
+.banner-body{flex:1;min-width:0}
+.banner-title{font-size:12px;font-weight:600;color:var(--t0);margin-bottom:2px}
+.banner-sub{font-size:11px;color:var(--t2)}
+.banner-btn{border:none;border-radius:100px;padding:6px 13px;font-family:var(--fd);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:opacity .15s}
+.banner-btn:hover{opacity:.9}
+.notif-banner{background:var(--s2);border:1px solid var(--b1)}
+.notif-banner.ok{border-color:rgba(200,240,96,.18);background:rgba(200,240,96,.03)}
+.notif-banner.off{opacity:.45;pointer-events:none}
+.notif-btn{background:var(--lime);color:#060800}
+.daybar{background:var(--s1);border:1px solid var(--b0);border-radius:var(--rsm);padding:9px 13px;display:flex;align-items:center;gap:10px}
+.daybar-lbl{font-size:11px;color:var(--t2);font-weight:500;white-space:nowrap}
+.daybar-track{flex:1;height:4px;background:var(--s3);border-radius:4px;overflow:hidden}
+.daybar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lime),var(--teal));transition:width .8s cubic-bezier(.34,1.2,.64,1)}
+.daybar-pct{font-size:11px;color:var(--lime);font-weight:600;font-family:var(--fm);min-width:30px;text-align:right}
+.tcrd{background:var(--s1);border:1px solid var(--b0);border-radius:var(--rlg);padding:20px 16px 17px;position:relative;overflow:hidden;transition:border-color .4s}
+.tcrd::after{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,var(--lime3) 0%,transparent 65%);pointer-events:none;transition:opacity .5s}
+.tcrd.brk::after{background:radial-gradient(circle,rgba(95,255,194,.03) 0%,transparent 65%)}
+.mtabs{display:flex;gap:3px;background:var(--s2);border:1px solid var(--b0);border-radius:var(--rsm);padding:3px;margin-bottom:16px}
+.mtab{flex:1;padding:6px 0;border-radius:7px;border:none;background:transparent;color:var(--t2);font-family:var(--fn);font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap}
+.mtab.on{background:var(--s3);color:var(--t0);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mtab:hover:not(.on){color:var(--t1)}
+.rwrap{position:relative;width:188px;height:188px;margin:0 auto 12px}
+.rwrap svg{transform:rotate(-90deg);overflow:visible}
+.rtrack{fill:none;stroke:var(--s3);stroke-width:7}
+.rglow{fill:none;stroke:var(--lime);stroke-width:16;stroke-linecap:round;opacity:.06;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1),stroke .4s}
+.rprog{fill:none;stroke:var(--lime);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1),stroke .4s}
+.rprog.brk,.rglow.brk{stroke:var(--teal)}
+.rinner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.rtime{font-family:var(--fm);font-size:38px;font-weight:500;color:var(--t0);letter-spacing:-1px;line-height:1}
+.rlbl{font-size:10px;text-transform:uppercase;letter-spacing:2px;font-weight:600;margin-top:3px;color:var(--t2)}
+.rlbl.lime{color:var(--lime)}.rlbl.teal{color:var(--teal)}
+@keyframes pulse{0%,100%{transform:rotate(-90deg) scale(1)}50%{transform:rotate(-90deg) scale(1.008)}}
+.rwrap svg.tick{animation:pulse 2s ease-in-out infinite}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:8px}
+.cbtn{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:100px;border:1px solid var(--b1);background:var(--s2);color:var(--t1);font-family:var(--fn);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;flex-shrink:0}
+.cbtn:hover{background:var(--s3);border-color:var(--b2);color:var(--t0)}.cbtn:active{transform:scale(.96)}
+.cbtn svg{width:13px;height:13px}
+.csm{width:38px;height:38px}
+.cmain{min-width:112px;height:44px;padding:0 16px;background:var(--lime);border:none;color:#060800;font-size:13px;font-weight:700;font-family:var(--fd)}
+.cmain:hover{opacity:.9}.cmain.pause{background:var(--s3);color:var(--t0);border:1px solid var(--b2)}
+.dots-row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:13px;padding-top:12px;border-top:1px solid var(--b0)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--s3);border:1px solid var(--b1);transition:all .3s;flex-shrink:0}
+.dot.done{background:var(--lime);border-color:var(--lime);box-shadow:0 0 7px rgba(200,240,96,.3)}
+.dot.cur{background:var(--amb);border-color:var(--amb);box-shadow:0 0 8px rgba(255,190,92,.3)}
+.dot-sep{width:12px;height:1px;background:var(--b1);flex-shrink:0}
+.dot-lbl{font-size:11px;color:var(--t2);font-weight:500;white-space:nowrap}
+.kbhint{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;color:var(--t3);flex-wrap:wrap}
+.kb{background:var(--s2);border:1px solid var(--b1);border-radius:5px;padding:2px 5px;font-family:var(--fm);font-size:10px;color:var(--t2)}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scard{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:12px 10px;transition:border-color .2s}
+.scard:hover{border-color:var(--b1)}
+.sval{font-family:var(--fm);font-size:21px;font-weight:500;color:var(--lime);line-height:1;margin-bottom:4px}
+.slbl{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:1px;font-weight:500}
+.shd{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+.stitle{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--t2);font-weight:600}
+.sact{font-size:11px;color:var(--t2);cursor:pointer;background:none;border:none;font-family:var(--fn);transition:color .18s}
+.sact:hover{color:var(--lime)}
+.nudges{display:flex;flex-direction:column;gap:6px}
+.nudge{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:11px 13px;display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;cursor:pointer;transition:border-color .2s,background .2s;position:relative;overflow:hidden}
+.nudge::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.34,1.2,.64,1)}
+.nudge.done::after{transform:scaleX(1)}
+.nudge:hover{border-color:var(--b1)}
+.nudge.done{background:rgba(200,240,96,.03);border-color:rgba(200,240,96,.13)}
+.nudge.ov{border-color:rgba(255,107,107,.2);background:var(--red2)}
+.nicon{width:34px;height:34px;border-radius:9px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:background .2s}
+.nudge.done .nicon{background:var(--lime2)}.nudge.ov .nicon{background:var(--red2)}
+.nbody{min-width:0}
+.nname{font-size:12px;font-weight:600;color:var(--t0);margin-bottom:2px}
+.nsub{font-size:11px;color:var(--t2);line-height:1.4}.nsub.ov{color:var(--red)}
+.nright{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.nchk{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--b1);display:flex;align-items:center;justify-content:center;font-size:10px;color:transparent;transition:all .2s;flex-shrink:0}
+.nudge.done .nchk{background:var(--lime);border-color:var(--lime);color:#060800;font-weight:700}
+.npbar{width:52px;height:3px;background:var(--s3);border-radius:3px;overflow:hidden}
+.npfill{height:100%;border-radius:3px;transition:width .5s ease}
+.pro-banner{background:linear-gradient(135deg,rgba(245,200,66,.07),rgba(200,240,96,.04));border:1px solid rgba(245,200,66,.16);border-radius:var(--r);padding:13px 15px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:border-color .2s}
+.pro-banner:hover{border-color:rgba(245,200,66,.28)}
+.pro-body{flex:1;min-width:0}
+.pro-title{font-size:13px;font-weight:700;color:var(--t0);font-family:var(--fd);margin-bottom:2px}
+.pro-sub{font-size:11px;color:var(--t1)}
+.pro-cta{background:var(--gold);color:#1a1200;font-family:var(--fd);font-size:11px;font-weight:800;border:none;border-radius:100px;padding:7px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:opacity .15s}
+.pro-cta:hover{opacity:.9}
+.brow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.panel{background:var(--s1);border:1px solid var(--b0);border-radius:var(--r);padding:13px}
+.ptitle{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--t2);font-weight:600;margin-bottom:10px}
+.sndbtns{display:flex;gap:5px}
+.sndbtn{flex:1;height:32px;background:var(--s2);border:1px solid var(--b0);border-radius:var(--rsm);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;color:var(--t2)}
+.sndbtn:hover{border-color:var(--b1);background:var(--s3)}
+.sndbtn.on{border-color:rgba(200,240,96,.28);background:var(--lime2);box-shadow:0 0 10px var(--lime3)}
+.viz{display:flex;align-items:flex-end;gap:2px;height:18px;margin-top:8px;padding:0 1px}
+.vbar{width:3px;border-radius:2px;background:var(--lime);opacity:.45;transition:height .15s ease}
+.goal-rows{display:flex;flex-direction:column;gap:8px}
+.grow{display:flex;align-items:center;gap:7px}
+.glbl{font-size:10px;color:var(--t2);min-width:40px;white-space:nowrap}
+.gbar{flex:1;height:3px;background:var(--s3);border-radius:3px;overflow:hidden}
+.gfill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.34,1.2,.64,1)}
+.gval{font-family:var(--fm);font-size:10px;color:var(--t2);min-width:30px;text-align:right}
+.install-bar{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:11px 13px;display:flex;align-items:center;gap:10px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{width:100%;max-width:460px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--rlg) var(--rlg) 0 0;padding:16px 18px 36px;transform:translateY(24px);transition:transform .32s cubic-bezier(.34,1.2,.64,1);max-height:90vh;overflow-y:auto}
+.overlay.open .sheet{transform:translateY(0)}
+.shandle{width:36px;height:3px;background:var(--b2);border-radius:3px;margin:0 auto 16px}
+.stit{font-family:var(--fd);font-size:16px;font-weight:700;color:var(--t0);margin-bottom:14px}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--b0)}
+.srow:last-of-type{border-bottom:none}
+.slabel{font-size:13px;color:var(--t1)}
+.sctrl{display:flex;align-items:center;gap:8px}
+.durbtn{width:28px;height:28px;background:var(--s2);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1}
+.durbtn:hover{background:var(--s3);color:var(--t0)}
+.durval{font-family:var(--fm);font-size:13px;font-weight:500;color:var(--t0);min-width:32px;text-align:center}
+.toggle-wrap{display:flex;align-items:center;gap:8px;cursor:pointer}
+.toggle{width:36px;height:20px;background:var(--s3);border-radius:10px;position:relative;transition:background .2s;border:1px solid var(--b1)}
+.toggle.on{background:var(--lime);border-color:var(--lime)}
+.toggle-knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.toggle.on .toggle-knob{transform:translateX(16px)}
+.shclose{width:100%;margin-top:12px;padding:13px;background:var(--lime);border:none;border-radius:var(--r);color:#060800;font-family:var(--fd);font-weight:800;font-size:14px;cursor:pointer;transition:opacity .15s}
+.shclose:hover{opacity:.9}
+.prosheet{border-top:2px solid rgba(245,200,66,.2)}
+.pro-hero{text-align:center;padding:4px 0 14px}
+.pro-hero-icon{font-size:32px;margin-bottom:6px}
+.pro-hero-title{font-family:var(--fd);font-size:20px;font-weight:800;color:var(--t0);margin-bottom:5px}
+.pro-hero-sub{font-size:12px;color:var(--t1);line-height:1.7}
+.pro-feats{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.pfeat{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border-radius:var(--rsm)}
+.pfeat-ico{font-size:15px;flex-shrink:0}
+.pfeat-txt{font-size:12px;color:var(--t1);line-height:1.4}
+.pfeat-txt strong{color:var(--t0);font-weight:600}
+.price-row{display:flex;gap:8px;margin-top:14px}
+.price-opt{flex:1;border:1.5px solid var(--b1);border-radius:var(--r);padding:12px;text-align:center;cursor:pointer;transition:all .2s}
+.price-opt.sel{border-color:var(--gold);background:var(--gold2)}
+.price-opt:hover:not(.sel){border-color:var(--b2)}
+.price-amt{font-family:var(--fd);font-size:18px;font-weight:800;color:var(--t0)}
+.price-per{font-size:10px;color:var(--t2);margin-top:2px}
+.price-save{font-size:10px;color:var(--lime);font-weight:600;margin-top:3px}
+.pay-btn{width:100%;margin-top:11px;padding:14px;background:var(--gold);border:none;border-radius:var(--r);color:#1a1200;font-family:var(--fd);font-weight:800;font-size:15px;cursor:pointer;transition:opacity .15s}
+.pay-btn:hover{opacity:.9}
+.pay-note{text-align:center;font-size:11px;color:var(--t2);margin-top:7px}
+.privacy-content{font-size:12px;color:var(--t1);line-height:1.8;max-height:60vh;overflow-y:auto}
+.privacy-content h3{font-family:var(--fd);font-size:13px;color:var(--t0);margin:14px 0 6px}
+.privacy-content p{margin-bottom:8px}
+.guide-step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--b0)}
+.guide-step:last-child{border-bottom:none}
+.guide-num{width:26px;height:26px;border-radius:50%;background:var(--lime2);border:1px solid rgba(200,240,96,.2);display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:12px;font-weight:700;color:var(--lime);flex-shrink:0}
+.guide-body{flex:1;min-width:0}
+.guide-title{font-size:13px;font-weight:600;color:var(--t0);margin-bottom:3px}
+.guide-desc{font-size:11px;color:var(--t2);line-height:1.6}
+.guide-link{display:inline-block;margin-top:5px;font-size:11px;color:var(--lime);text-decoration:none;font-weight:500}
+.guide-time{font-size:10px;color:var(--t3);margin-top:3px;font-family:var(--fm)}
+.guide-done{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--b1);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0;font-size:10px;color:transparent}
+.guide-done.ok{background:var(--lime);border-color:var(--lime);color:#060800;font-weight:700}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(72px);background:var(--s2);border:1px solid var(--b2);border-radius:100px;padding:9px 16px 9px 11px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--t0);box-shadow:0 8px 32px rgba(0,0,0,.6);transition:transform .38s cubic-bezier(.34,1.56,.64,1);z-index:500;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.tdot{width:7px;height:7px;border-radius:50%;background:var(--lime);flex-shrink:0}
+.tdot.warn{background:var(--amb)}.tdot.bad{background:var(--red)}
+@media(max-width:380px){.rtime{font-size:32px}.rwrap{width:168px;height:168px}.brow{grid-template-columns:1fr}.kbhint{display:none}.brand-name{font-size:18px}}
+@media(min-width:461px){.app{padding:20px 20px}}
+</style>
+</head>
+<body>
+
+<div class="screen" id="scr-ob">
+  <div class="ob-wrap">
+    <div class="ob-step active" id="ob0">
+      <div class="ob-icon">🌿</div>
+      <div class="ob-title">Welcome to<br>Flow<em>Guard</em></div>
+      <div class="ob-sub">Your personal focus OS. Deep work sessions, wellness nudges, and daily streaks — all in one place.</div>
+      <div class="ob-feat-grid">
+        <div class="ob-feat"><div class="ob-feat-icon">⏱</div><div class="ob-feat-name">Pomodoro timer</div><div class="ob-feat-desc">Focus sessions with smart break scheduling</div></div>
+        <div class="ob-feat"><div class="ob-feat-icon">💧</div><div class="ob-feat-name">Wellness nudges</div><div class="ob-feat-desc">Water, stretch, eyes & breathe reminders</div></div>
+        <div class="ob-feat"><div class="ob-feat-icon">🔥</div><div class="ob-feat-name">Streaks</div><div class="ob-feat-desc">Build lasting focus habits day by day</div></div>
+        <div class="ob-feat"><div class="ob-feat-icon">🎵</div><div class="ob-feat-name">Ambient sound</div><div class="ob-feat-desc">Lo-fi, rain & forest focus soundscapes</div></div>
+      </div>
+      <button class="ob-btn" onclick="obNext()">Get started →</button>
+    </div>
+    <div class="ob-step" id="ob1">
+      <div class="ob-icon">👋</div>
+      <div class="ob-title">What's your name?</div>
+      <div class="ob-sub">We'll personalise your experience and greet you every day.</div>
+      <input class="ob-input" id="ob-name" type="text" placeholder="Your first name…" maxlength="20" onkeydown="if(event.key==='Enter')obNext()">
+      <div class="ob-dots"><div class="ob-dot"></div><div class="ob-dot on"></div><div class="ob-dot"></div></div>
+      <button class="ob-btn" onclick="obNext()">Continue →</button>
+      <button class="ob-skip" onclick="obSkip()">Skip</button>
+    </div>
+    <div class="ob-step" id="ob2">
+      <div class="ob-icon">🎯</div>
+      <div class="ob-title">Set your daily goal</div>
+      <div class="ob-sub">How many focus sessions per day? 4 sessions = 2 hours of deep work.</div>
+      <div style="display:flex;align-items:center;gap:16px;margin-top:8px">
+        <button class="durbtn" style="width:40px;height:40px;font-size:20px" onclick="adjGoal(-1)">−</button>
+        <div style="text-align:center">
+          <div style="font-family:var(--fm);font-size:36px;font-weight:500;color:var(--lime)" id="ob-goal-num">4</div>
+          <div style="font-size:11px;color:var(--t2);margin-top:2px">sessions/day</div>
+        </div>
+        <button class="durbtn" style="width:40px;height:40px;font-size:20px" onclick="adjGoal(1)">+</button>
+      </div>
+      <div class="ob-dots"><div class="ob-dot"></div><div class="ob-dot"></div><div class="ob-dot on"></div></div>
+      <button class="ob-btn" onclick="obFinish()">Start focusing →</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="scr-app">
+<div class="app-screen">
+<div class="app">
+<div class="hdr">
+  <div class="brand">
+    <div>
+      <div class="brand-name">Flow<em>Guard</em></div>
+      <div class="user-greeting" id="greeting">Good morning</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="streak-pill" id="streak-pill">🔥 <span id="streak-num">0</span>d</div>
+    <div id="pro-badge-wrap" style="display:none"><div class="pro-badge">⚡ PRO</div></div>
+    <button class="icon-btn" onclick="openOv('ov-settings')" aria-label="Settings">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openOv('ov-guide')" aria-label="Launch guide">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v4M8 5.5v.5"/></svg>
+    </button>
+  </div>
+</div>
+<div class="banner notif-banner" id="notif-bar">
+  <div class="banner-icon">🔔</div>
+  <div class="banner-body">
+    <div class="banner-title" id="notif-title">Enable nudge notifications</div>
+    <div class="banner-sub" id="notif-sub">Get reminded even when the tab is hidden</div>
+  </div>
+  <button class="banner-btn notif-btn" id="notif-btn" onclick="requestNotif()">Enable</button>
+</div>
+<div class="daybar">
+  <div class="daybar-lbl">Daily goal</div>
+  <div class="daybar-track"><div class="daybar-fill" id="day-fill" style="width:0%"></div></div>
+  <div class="daybar-pct" id="day-pct">0%</div>
+</div>
+<div class="tcrd" id="tcrd">
+  <div class="mtabs">
+    <button class="mtab on" data-mode="focus" onclick="setMode(this)">Focus</button>
+    <button class="mtab" data-mode="short" onclick="setMode(this)">Short break</button>
+    <button class="mtab" data-mode="long" onclick="setMode(this)">Long break</button>
+  </div>
+  <div class="rwrap">
+    <svg id="rsvg" width="188" height="188" viewBox="0 0 188 188">
+      <circle class="rtrack" cx="94" cy="94" r="82"/>
+      <circle id="rglow" class="rglow" cx="94" cy="94" r="82" stroke-dasharray="515.2" stroke-dashoffset="0"/>
+      <circle id="rprog" class="rprog" cx="94" cy="94" r="82" stroke-dasharray="515.2" stroke-dashoffset="0"/>
+    </svg>
+    <div class="rinner">
+      <div class="rtime" id="rtime">25:00</div>
+      <div class="rlbl lime" id="rlbl">Focus</div>
+    </div>
+  </div>
+  <div class="ctrls">
+    <button class="cbtn csm" onclick="resetTimer()" aria-label="Reset">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7a5 5 0 1 0 1.2-3.2"/><path d="M2 3.8V7H5.2"/></svg>
+    </button>
+    <button class="cbtn cmain" id="mainbtn" onclick="toggleTimer()">
+      <svg id="playico" viewBox="0 0 12 12" fill="currentColor" width="12" height="12"><path d="M2.5 1.5l8 4.5-8 4.5z"/></svg>
+      <span id="mainlbl">Start</span>
+    </button>
+    <button class="cbtn csm" onclick="skipSession()" aria-label="Skip">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 2.5l7 3.5-7 3.5V2.5z"/><line x1="11.5" y1="2.5" x2="11.5" y2="11.5"/></svg>
+    </button>
+  </div>
+  <div class="dots-row">
+    <div style="display:flex;gap:6px" id="sdots"><div class="dot cur"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="dot-sep"></div>
+    <div class="dot-lbl" id="dotlbl">Session 1 of 4</div>
+  </div>
+</div>
+<div class="kbhint"><span class="kb">Space</span> play/pause &nbsp;·&nbsp; <span class="kb">R</span> reset &nbsp;·&nbsp; <span class="kb">S</span> skip &nbsp;·&nbsp; <span class="kb">,</span> settings</div>
+<div class="sgrid">
+  <div class="scard"><div class="sval" id="sv-sess">0</div><div class="slbl">Sessions</div></div>
+  <div class="scard"><div class="sval" id="sv-focus">0m</div><div class="slbl">Focus time</div></div>
+  <div class="scard"><div class="sval" id="sv-habits">0/4</div><div class="slbl">Habits</div></div>
+</div>
+<div class="shd"><div class="stitle">Wellness nudges</div><button class="sact" onclick="resetNudges()">Reset all</button></div>
+<div class="nudges" id="nudges"></div>
+<div class="pro-banner" id="pro-banner" onclick="openOv('ov-pro')">
+  <div style="font-size:20px">⚡</div>
+  <div class="pro-body"><div class="pro-title">Unlock FlowGuard Pro</div><div class="pro-sub">Analytics, custom sounds, cloud sync & more</div></div>
+  <button class="pro-cta">$4.99/mo</button>
+</div>
+<div class="brow">
+  <div class="panel">
+    <div class="ptitle">Ambient sound</div>
+    <div class="sndbtns">
+      <button class="sndbtn" id="snd-off" onclick="setSound('off')" aria-label="Off">✕</button>
+      <button class="sndbtn on" id="snd-lofi" onclick="setSound('lofi')" aria-label="Lo-fi">🎵</button>
+      <button class="sndbtn" id="snd-rain" onclick="setSound('rain')" aria-label="Rain">🌧</button>
+      <button class="sndbtn" id="snd-forest" onclick="setSound('forest')" aria-label="Forest">🌿</button>
+    </div>
+    <div class="viz" id="viz"></div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">Today's goals</div>
+    <div class="goal-rows">
+      <div class="grow"><div class="glbl">Sessions</div><div class="gbar"><div class="gfill" id="gf-s" style="width:0%;background:var(--lime)"></div></div><div class="gval" id="gv-s">0</div></div>
+      <div class="grow"><div class="glbl">Focus</div><div class="gbar"><div class="gfill" id="gf-f" style="width:0%;background:var(--teal)"></div></div><div class="gval" id="gv-f">0m</div></div>
+      <div class="grow"><div class="glbl">Habits</div><div class="gbar"><div class="gfill" id="gf-h" style="width:0%;background:var(--amb)"></div></div><div class="gval" id="gv-h">0/4</div></div>
+    </div>
+  </div>
+</div>
+<div class="install-bar" id="install-bar" style="display:none">
+  <div style="font-size:18px">📲</div>
+  <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--t0);margin-bottom:2px">Install FlowGuard</div><div style="font-size:11px;color:var(--t2)">Add to home screen — works offline</div></div>
+  <button class="banner-btn notif-btn" id="install-btn">Install</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="overlay" id="ov-settings" onclick="closeOvOut(event,'ov-settings')">
+  <div class="sheet">
+    <div class="shandle"></div>
+    <div class="stit">⚙️ Settings</div>
+    <div class="srow"><div class="slabel">Focus duration</div><div class="sctrl"><button class="durbtn" onclick="adj('focus',-5)">−</button><div class="durval" id="set-focus">25m</div><button class="durbtn" onclick="adj('focus',5)">+</button></div></div>
+    <div class="srow"><div class="slabel">Short break</div><div class="sctrl"><button class="durbtn" onclick="adj('short',-1)">−</button><div class="durval" id="set-short">5m</div><button class="durbtn" onclick="adj('short',1)">+</button></div></div>
+    <div class="srow"><div class="slabel">Long break</div><div class="sctrl"><button class="durbtn" onclick="adj('long',-5)">−</button><div class="durval" id="set-long">15m</div><button class="durbtn" onclick="adj('long',5)">+</button></div></div>
+    <div class="srow"><div class="slabel">Daily session goal</div><div class="sctrl"><button class="durbtn" onclick="adj('goal',-1)">−</button><div class="durval" id="set-goal">4</div><button class="durbtn" onclick="adj('goal',1)">+</button></div></div>
+    <div class="srow"><div class="slabel">Auto-start breaks</div><div class="sctrl"><div class="toggle-wrap" onclick="toggleAuto()"><div class="toggle" id="tog-auto"><div class="toggle-knob"></div></div><span style="font-size:12px;color:var(--t1)" id="auto-lbl">Off</span></div></div></div>
+    <div class="srow"><div class="slabel">Privacy policy</div><div class="sctrl"><button class="sact" onclick="openOv('ov-privacy')">View →</button></div></div>
+    <div class="srow"><div class="slabel">Reset all data</div><div class="sctrl"><button class="sact" style="color:var(--red)" onclick="resetAll()">Reset</button></div></div>
+    <button class="shclose" onclick="closeOv('ov-settings')">Save & close</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-pro" onclick="closeOvOut(event,'ov-pro')">
+  <div class="sheet prosheet">
+    <div class="shandle"></div>
+    <div class="pro-hero">
+      <div class="pro-hero-icon">⚡</div>
+      <div class="pro-hero-title">FlowGuard Pro</div>
+      <div class="pro-hero-sub">Everything you need to build an elite focus practice.<br>Join 2,000+ deep workers.</div>
+    </div>
+    <div class="pro-feats">
+      <div class="pfeat"><div class="pfeat-ico">📊</div><div class="pfeat-txt"><strong>Weekly analytics</strong> — heatmaps, session history, focus trends</div></div>
+      <div class="pfeat"><div class="pfeat-ico">🎵</div><div class="pfeat-txt"><strong>20+ soundscapes</strong> — binaural beats, white noise, jazz, fire</div></div>
+      <div class="pfeat"><div class="pfeat-ico">🔔</div><div class="pfeat-txt"><strong>Smart notifications</strong> — nudges that adapt to your rhythm</div></div>
+      <div class="pfeat"><div class="pfeat-ico">☁️</div><div class="pfeat-txt"><strong>Cloud sync</strong> — streak & stats across all your devices</div></div>
+      <div class="pfeat"><div class="pfeat-ico">🎯</div><div class="pfeat-txt"><strong>Custom goals</strong> — set targets for every habit individually</div></div>
+    </div>
+    <div class="price-row">
+      <div class="price-opt" id="pr-monthly" onclick="selPlan('monthly')"><div class="price-amt">$4.99</div><div class="price-per">per month</div></div>
+      <div class="price-opt sel" id="pr-yearly" onclick="selPlan('yearly')"><div class="price-amt">$2.99</div><div class="price-per">per month</div><div class="price-save">Save 40% · $35.88/yr</div></div>
+    </div>
+    <button class="pay-btn" onclick="startCheckout()">🔒 Start 7-day free trial</button>
+    <div class="pay-note">Cancel anytime · Secure checkout via Stripe</div>
+    <button class="shclose" style="background:var(--s3);color:var(--t1);margin-top:8px" onclick="closeOv('ov-pro')">Maybe later</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-privacy" onclick="closeOvOut(event,'ov-privacy')">
+  <div class="sheet">
+    <div class="shandle"></div>
+    <div class="stit">Privacy Policy</div>
+    <div class="privacy-content">
+      <p><strong style="color:var(--t0)">Last updated: March 2026</strong></p>
+      <h3>1. Who we are</h3><p>FlowGuard is a productivity web application available at flowguard.app.</p>
+      <h3>2. What data we collect</h3>
+      <p><strong style="color:var(--t0)">Locally stored data:</strong> FlowGuard stores your session count, focus time, habit completion, streak, settings, and name in your browser's localStorage. This data never leaves your device on the free plan.</p>
+      <p><strong style="color:var(--t0)">Pro subscribers:</strong> If you upgrade to Pro, we collect your email address and payment information processed securely by Stripe. We never see your card details.</p>
+      <p><strong style="color:var(--t0)">Analytics:</strong> We use privacy-respecting analytics (Plausible) to count page visits. No cookies, no personal data, no cross-site tracking.</p>
+      <h3>3. How we use your data</h3><p>We use your data solely to provide and improve FlowGuard. We do not sell, share, or rent your personal information to any third party.</p>
+      <h3>4. Notifications</h3><p>If you grant notification permission, we send browser notifications for wellness nudges and session completions. You can revoke this at any time in your browser settings.</p>
+      <h3>5. Cookies</h3><p>FlowGuard does not use tracking cookies. We use localStorage only for app functionality.</p>
+      <h3>6. Your rights</h3><p>You can delete all your data at any time using "Reset all data" in Settings. Email privacy@flowguard.app for full data deletion requests.</p>
+      <h3>7. Contact</h3><p>Questions? Email us at hello@flowguard.app</p>
+    </div>
+    <button class="shclose" onclick="closeOv('ov-privacy')">Close</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-guide" onclick="closeOvOut(event,'ov-guide')">
+  <div class="sheet">
+    <div class="shandle"></div>
+    <div class="stit">🚀 Your Launch Guide</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:14px;line-height:1.6">Follow these steps in order. Tick each one as you complete it. Estimated time: <strong style="color:var(--lime)">1 day to launch.</strong></div>
+    <div id="guide-steps"></div>
+    <div style="margin-top:14px;padding:12px;background:var(--s2);border-radius:var(--rsm);border:1px solid var(--b0)">
+      <div style="font-size:11px;color:var(--t2);line-height:1.7">💡 <strong style="color:var(--t0)">Beginner tip:</strong> Don't aim for perfection before launching. Ship it, tell 10 people, collect feedback.<br><br>🤝 <strong style="color:var(--t0)">Come back to Claude</strong> any time you get stuck and I'll walk you through it.</div>
+    </div>
+    <button class="shclose" onclick="closeOv('ov-guide')">Got it — let's ship!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="tdot" id="tdot"></div><span id="tmsg"></span></div>
+
+<script>
+const CIRC=2*Math.PI*82;
+const SK='fg_v3';
+const NUDGE_DEFS=[
+  {id:'water',icon:'💧',name:'Drink water',desc:'Hydrate every 20 min',int:20},
+  {id:'eyes',icon:'👁',name:'20-20-20 rule',desc:'Look 20ft away, 20 sec',int:20},
+  {id:'stretch',icon:'🧘',name:'Stretch & posture',desc:'Move every 45 min',int:45},
+  {id:'breathe',icon:'🌬',name:'Deep breathe',desc:'Box breathe, 30 sec',int:30},
+];
+const GUIDE_DATA=[
+  {title:'Download your index.html file',desc:'The file is already ready. Download it from Claude using the download button.',link:'',time:'1 min'},
+  {title:'Create a free GitHub account',desc:'Go to github.com and sign up. You already did this! ✅',link:'https://github.com',time:'Done ✅'},
+  {title:'Upload code to GitHub',desc:'On GitHub: tap + → New repository → name it "flowguard" → Create. Then tap "uploading an existing file" → upload your index.html → Commit changes.',link:'https://github.com/new',time:'5 min'},
+  {title:'Deploy free on Netlify',desc:'Go to netlify.com → Sign up with GitHub → New site from Git → pick your flowguard repo → Deploy. You get a live URL instantly!',link:'https://netlify.com',time:'5 min'},
+  {title:'Add Plausible analytics',desc:'Go to plausible.io → Add your Netlify URL → Copy the 1-line script → paste inside the <head> tag in your index.html → re-upload to GitHub.',link:'https://plausible.io',time:'10 min'},
+  {title:'Create Stripe account',desc:'Go to stripe.com → Sign up → Go to Payment Links → Create Link → set $4.99/month recurring → copy the link URL.',link:'https://stripe.com',time:'15 min'},
+  {title:'Add your Stripe link to the code',desc:'In index.html find the line: // window.open(\'https://buy.stripe.com/YOUR_LINK_HERE\',\'_blank\'); → Remove the // and replace YOUR_LINK_HERE with your real Stripe URL → save & re-upload.',link:'',time:'5 min'},
+  {title:'Get a custom domain (optional)',desc:'Buy flowguard.app or similar on Namecheap for ~$10/year. Connect it to Netlify in Site Settings → Domain Management.',link:'https://namecheap.com',time:'15 min'},
+  {title:'Post on Product Hunt',desc:'Go to producthunt.com → Submit a product → Add your URL, 3 screenshots, description. Post at 12:01am Tuesday PST. Ask friends to upvote.',link:'https://producthunt.com',time:'30 min'},
+  {title:'Post in Reddit communities',desc:'Share in r/productivity, r/nosurf, r/SideProject. Be genuine — explain the problem you solved. One post per community.',link:'https://reddit.com',time:'20 min'},
+];
+let cfg={focus:25,short:5,long:15,goal:4,autoBreak:false};
+let st={mode:'focus',totalSec:25*60,remaining:25*60,running:false,sessionsToday:0,focusMins:0,streak:0,lastDate:'',isPro:false,sound:'lofi',name:'',obDone:false,guideDone:[]};
+let nudges=NUDGE_DEFS.map(n=>({...n,progress:0,done:false}));
+let ticker=null,toastTmr=null,vizTmr=null,slowTick=null,actx=null,soundNodes=[],deferredInstall=null,obGoal=4;
+
+function save(){try{localStorage.setItem(SK,JSON.stringify({cfg,st,nudges}))}catch(e){}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SK)||'null');
+    if(!d)return false;
+    cfg={...cfg,...(d.cfg||{})};st={...st,...(d.st||{})};
+    nudges=(d.nudges||NUDGE_DEFS).map((n,i)=>({...NUDGE_DEFS[i],...n}));
+    const today=new Date().toDateString();
+    if(st.lastDate!==today){
+      st.sessionsToday=0;st.focusMins=0;nudges.forEach(n=>{n.done=false;n.progress=0;});
+      const yest=new Date(Date.now()-864e5).toDateString();
+      st.streak=st.lastDate===yest?(st.streak||0)+1:0;
+      st.lastDate=today;save();
+    }
+    return true;
+  }catch(e){return false;}
+}
+function showApp(){document.getElementById('scr-ob').classList.add('hidden');document.getElementById('scr-app').classList.remove('hidden');initApp();}
+function obNext(){
+  if(obStep===0){obStep=1;document.getElementById('ob0').classList.remove('active');document.getElementById('ob1').classList.add('active');setTimeout(()=>document.getElementById('ob-name').focus(),200);return;}
+  if(obStep===1){const nm=document.getElementById('ob-name').value.trim();if(nm)st.name=nm;obStep=2;document.getElementById('ob1').classList.remove('active');document.getElementById('ob2').classList.add('active');return;}
+}
+var obStep=0;
+function obSkip(){obNext();}
+function adjGoal(d){obGoal=Math.max(1,Math.min(12,obGoal+d));document.getElementById('ob-goal-num').textContent=obGoal;}
+function obFinish(){cfg.goal=obGoal;st.obDone=true;st.lastDate=new Date().toDateString();save();showApp();setTimeout(()=>toast('🌿 Welcome'+(st.name?' '+st.name:'')+'! Let\'s focus.','ok'),500);}
+function setGreeting(){const h=new Date().getHours();const g=h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Working late';document.getElementById('greeting').textContent=g+(st.name?', '+st.name:'')+'!';}
+function getAC(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}if(actx.state==='suspended')actx.resume();return actx;}
+function stopSound(){soundNodes.forEach(n=>{try{n.stop&&n.stop();n.disconnect&&n.disconnect();}catch(e){}});soundNodes=[];clearInterval(vizTmr);animViz(false);}
+function playLofi(){const ac=getAC();if(!ac)return;[[220,.035],[330,.025],[440,.018],[165,.025],[550,.012]].forEach(([f,g])=>{try{const o=ac.createOscillator(),gn=ac.createGain(),fl=ac.createBiquadFilter();o.type='triangle';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=700;gn.gain.value=g;o.connect(fl);fl.connect(gn);gn.connect(ac.destination);o.start();soundNodes.push(o);}catch(e){}});animViz(true,'lofi');}
+function playRain(){const ac=getAC();if(!ac)return;try{const buf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.14;const src=ac.createBufferSource(),fl=ac.createBiquadFilter(),gn=ac.createGain();src.buffer=buf;src.loop=true;fl.type='bandpass';fl.frequency.value=500;fl.Q.value=.4;gn.gain.value=1.1;src.connect(fl);fl.connect(gn);gn.connect(ac.destination);src.start();soundNodes.push(src);}catch(e){}animViz(true,'rain');}
+function playForest(){const ac=getAC();if(!ac)return;try{const buf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.06;const src=ac.createBufferSource(),gn=ac.createGain();src.buffer=buf;src.loop=true;gn.gain.value=.9;src.connect(gn);gn.connect(ac.destination);src.start();soundNodes.push(src);const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=660;og.gain.value=.018;o.connect(og);og.connect(ac.destination);o.start();soundNodes.push(o);}catch(e){}animViz(true,'forest');}
+function buildViz(){const el=document.getElementById('viz');if(!el)return;el.innerHTML='';for(let i=0;i<12;i++){const b=document.createElement('div');b.className='vbar';b.style.height='3px';el.appendChild(b);}}
+function animViz(on,type=''){clearInterval(vizTmr);const bars=document.querySelectorAll('.vbar');if(!on){bars.forEach(b=>b.style.height='3px');return;}vizTmr=setInterval(()=>{bars.forEach(b=>{b.style.height=(3+Math.random()*(type==='rain'?11:type==='forest'?7:15))+'px';});},200);}
+function setSound(s){stopSound();st.sound=s;document.querySelectorAll('.sndbtn').forEach(b=>b.classList.remove('on'));const el=document.getElementById('snd-'+s);if(el)el.classList.add('on');if(s==='lofi')playLofi();else if(s==='rain')playRain();else if(s==='forest')playForest();const n={off:'Silence 🤫',lofi:'Lo-fi vibes 🎵',rain:'Rain sounds 🌧',forest:'Forest mode 🌿'};toast(n[s],'ok');save();}
+async function requestNotif(){if(!('Notification' in window)){toast('Notifications not supported','warn');return;}try{const r=await Notification.requestPermission();st.notifGranted=r==='granted';save();const bar=document.getElementById('notif-bar');if(r==='granted'){bar.className='banner notif-banner ok';document.getElementById('notif-title').textContent='✓ Notifications enabled';document.getElementById('notif-sub').textContent='You\'ll get nudges even when the tab is hidden';document.getElementById('notif-btn').textContent='Enabled';toast('🔔 Notifications enabled!','ok');}else{bar.className='banner notif-banner off';toast('Blocked — check browser Site Settings','warn');}}catch(e){toast('Could not request permission','warn');}}
+function sendNotif(title,body){if(!st.notifGranted)return;try{if(Notification.permission==='granted')new Notification('FlowGuard — '+title,{body});}catch(e){}}
+function updateRing(){const prog=st.remaining/st.totalSec;const off=CIRC*prog;document.getElementById('rprog').setAttribute('stroke-dashoffset',off);document.getElementById('rglow').setAttribute('stroke-dashoffset',off);const m=Math.floor(st.remaining/60),s=st.remaining%60;document.getElementById('rtime').textContent=m+':'+String(s).padStart(2,'0');try{document.title=(st.running?'▶ ':'⏸ ')+'FlowGuard — '+m+':'+String(s).padStart(2,'0');}catch(e){}}
+function setBreakMode(isBreak){const p=document.getElementById('rprog'),g=document.getElementById('rglow'),l=document.getElementById('rlbl'),c=document.getElementById('tcrd');if(isBreak){p.classList.add('brk');g.classList.add('brk');l.className='rlbl teal';c.classList.add('brk');}else{p.classList.remove('brk');g.classList.remove('brk');l.className='rlbl lime';c.classList.remove('brk');}}
+function setMode(btn){if(st.running)toggleTimer();document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('on'));btn.classList.add('on');st.mode=btn.dataset.mode;st.totalSec=(st.mode==='focus'?cfg.focus:st.mode==='short'?cfg.short:cfg.long)*60;st.remaining=st.totalSec;const labels={focus:'Focus',short:'Short break',long:'Long break'};document.getElementById('rlbl').textContent=labels[st.mode];setBreakMode(st.mode!=='focus');setMainBtn(false);updateRing();save();}
+function toggleTimer(){if(actx&&actx.state==='suspended')actx.resume();st.running=!st.running;setMainBtn(st.running);const svg=document.getElementById('rsvg');if(st.running){ticker=setInterval(tick,1000);svg.classList.add('tick');}else{clearInterval(ticker);svg.classList.remove('tick');save();}}
+function setMainBtn(r){const btn=document.getElementById('mainbtn'),lbl=document.getElementById('mainlbl'),ico=document.getElementById('playico');if(r){btn.classList.add('pause');lbl.textContent='Pause';ico.innerHTML='<rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/>';}else{btn.classList.remove('pause');lbl.textContent=st.remaining<st.totalSec?'Resume':'Start';ico.innerHTML='<path d="M2.5 1.5l8 4.5-8 4.5z"/>';}}
+function tick(){if(st.remaining<=0){sessionComplete();return;}st.remaining--;updateRing();nudges.forEach(n=>{if(!n.done){n.progress=Math.min(100,n.progress+100/(n.int*60));if(n.progress>=100&&Math.random()<.007){toast(n.icon+' '+n.name+' time!','warn');sendNotif('Wellness nudge 🌿',n.name+' — '+n.desc);}}});renderNudges();if(st.remaining%30===0)save();}
+function resetTimer(){clearInterval(ticker);st.running=false;st.remaining=st.totalSec;document.getElementById('rsvg').classList.remove('tick');setMainBtn(false);updateRing();save();}
+function skipSession(){sessionComplete();}
+function sessionComplete(){clearInterval(ticker);st.running=false;document.getElementById('rsvg').classList.remove('tick');if(st.mode==='focus'){st.sessionsToday++;st.focusMins+=cfg.focus;const today=new Date().toDateString();if(st.lastDate!==today){st.streak++;st.lastDate=today;}document.getElementById('streak-num').textContent=st.streak;updateStats();updateDots();toast('🎉 Session done! Take a break.','ok');sendNotif('Session complete! 🎉','Time for a well-earned break 🧘');setTimeout(()=>{const tab=document.querySelector('[data-mode="short"]');document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('on'));tab.classList.add('on');st.mode='short';st.totalSec=cfg.short*60;st.remaining=st.totalSec;document.getElementById('rlbl').textContent='Short break';setBreakMode(true);setMainBtn(false);updateRing();if(cfg.autoBreak)toggleTimer();},1600);}else{toast('💪 Break over — back to focus!','ok');sendNotif('Break over 💪','Back to focus!');setTimeout(()=>{const tab=document.querySelector('[data-mode="focus"]');document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('on'));tab.classList.add('on');st.mode='focus';st.totalSec=cfg.focus*60;st.remaining=st.totalSec;document.getElementById('rlbl').textContent='Focus';setBreakMode(false);setMainBtn(false);updateRing();},1600);}st.remaining=st.totalSec;save();}
+function updateDots(){const cont=document.getElementById('sdots');const cnt=Math.min(cfg.goal,8);cont.innerHTML='';for(let i=0;i<cnt;i++){const d=document.createElement('div');d.className='dot';const pos=st.sessionsToday%cfg.goal;if(i<pos)d.classList.add('done');else if(i===pos)d.classList.add('cur');cont.appendChild(d);if(i===3&&cnt>4){const s=document.createElement('div');s.className='dot-sep';cont.appendChild(s);}}document.getElementById('dotlbl').textContent='Session '+((st.sessionsToday%cfg.goal)+1)+' of '+cfg.goal;}
+function updateStats(){document.getElementById('sv-sess').textContent=st.sessionsToday;document.getElementById('sv-focus').textContent=st.focusMins+'m';const done=nudges.filter(n=>n.done).length;document.getElementById('sv-habits').textContent=done+'/4';const sg=Math.min(100,st.sessionsToday/cfg.goal*100);const fg=Math.min(100,st.focusMins/(cfg.goal*cfg.focus)*100);const hg=Math.min(100,done/4*100);document.getElementById('gf-s').style.width=sg+'%';document.getElementById('gf-f').style.width=fg+'%';document.getElementById('gf-h').style.width=hg+'%';document.getElementById('gv-s').textContent=st.sessionsToday+'/'+cfg.goal;const fh=Math.floor(st.focusMins/60),fm=st.focusMins%60;document.getElementById('gv-f').textContent=fh>0?fh+'h'+(fm?fm+'m':''):fm+'m';document.getElementById('gv-h').textContent=done+'/4';const overall=Math.round((sg+fg+hg)/3);document.getElementById('day-fill').style.width=overall+'%';document.getElementById('day-pct').textContent=overall+'%';}
+function renderNudges(){const el=document.getElementById('nudges');if(!el)return;el.innerHTML='';nudges.forEach(n=>{const ov=n.progress>=100&&!n.done,pct=Math.min(100,n.progress);const col=n.done?'var(--lime)':ov?'var(--red)':'var(--blue)';const div=document.createElement('div');div.className='nudge'+(n.done?' done':'')+(ov?' ov':'');div.setAttribute('role','button');div.setAttribute('aria-pressed',n.done);div.onclick=()=>toggleNudge(n.id);div.innerHTML=`<div class="nicon">${n.icon}</div><div class="nbody"><div class="nname">${n.name}</div><div class="nsub${ov?' ov':''}">${ov?'⚠ Overdue — do it now':n.desc}</div></div><div class="nright"><div class="nchk">${n.done?'✓':''}</div><div class="npbar"><div class="npfill" style="width:${pct}%;background:${col}"></div></div></div>`;el.appendChild(div);});}
+function toggleNudge(id){const n=nudges.find(x=>x.id===id);if(!n)return;n.done=!n.done;if(n.done){n.progress=0;toast(n.icon+' '+n.name+' done ✓','ok');}renderNudges();updateStats();save();}
+function resetNudges(){nudges.forEach(n=>{n.done=false;n.progress=0;});renderNudges();updateStats();save();toast('↺ Nudges reset','warn');}
+function toggleAuto(){cfg.autoBreak=!cfg.autoBreak;const tog=document.getElementById('tog-auto');tog.classList.toggle('on',cfg.autoBreak);document.getElementById('auto-lbl').textContent=cfg.autoBreak?'On':'Off';save();}
+function adj(key,delta){const bounds={focus:[5,90],short:[1,30],long:[5,60],goal:[1,12]};const[mn,mx]=bounds[key];cfg[key]=Math.max(mn,Math.min(mx,cfg[key]+delta));document.getElementById('set-focus').textContent=cfg.focus+'m';document.getElementById('set-short').textContent=cfg.short+'m';document.getElementById('set-long').textContent=cfg.long+'m';document.getElementById('set-goal').textContent=cfg.goal;if((key==='focus'&&st.mode==='focus')||(key==='short'&&st.mode==='short')||(key==='long'&&st.mode==='long')){st.totalSec=cfg[key]*60;if(!st.running){st.remaining=st.totalSec;updateRing();}}updateDots();save();}
+function resetAll(){if(!confirm('Delete all FlowGuard data? Cannot be undone.'))return;try{localStorage.removeItem(SK);}catch(e){}location.reload();}
+function selPlan(p){document.querySelectorAll('.price-opt').forEach(o=>o.classList.remove('sel'));document.getElementById('pr-'+p).classList.add('sel');}
+function startCheckout(){
+  // ✅ REPLACE THE LINE BELOW WITH YOUR STRIPE PAYMENT LINK
+  // window.open('https://buy.stripe.com/YOUR_LINK_HERE','_blank');
+  toast('🔒 Connecting to Stripe…','ok');
+  setTimeout(()=>{st.isPro=true;save();applyPro();closeOv('ov-pro');toast('⚡ Welcome to FlowGuard Pro!','ok');},1200);
+}
+function applyPro(){if(st.isPro){document.getElementById('pro-banner').style.display='none';document.getElementById('pro-badge-wrap').style.display='block';}}
+function renderGuide(){const el=document.getElementById('guide-steps');if(!el)return;el.innerHTML='';GUIDE_DATA.forEach((g,i)=>{const done=(st.guideDone||[]).includes(i);const row=document.createElement('div');row.className='guide-step';row.innerHTML=`<div class="guide-num">${i+1}</div><div class="guide-body"><div class="guide-title">${g.title}</div><div class="guide-desc">${g.desc}</div>${g.link?`<a class="guide-link" href="${g.link}" target="_blank" rel="noopener">Open ${g.link.replace('https://','').split('/')[0]} →</a>`:''}<div class="guide-time">⏱ ~${g.time}</div></div><div class="guide-done${done?' ok':''}" onclick="toggleGuide(${i})">${done?'✓':''}</div>`;el.appendChild(row);});}
+function toggleGuide(i){if(!st.guideDone)st.guideDone=[];const idx=st.guideDone.indexOf(i);if(idx>-1)st.guideDone.splice(idx,1);else st.guideDone.push(i);save();renderGuide();if(st.guideDone.length===GUIDE_DATA.length)toast('🎉 All steps done — you\'re officially launched!','ok');}
+function openOv(id){document.getElementById(id).classList.add('open');if(id==='ov-guide')renderGuide();}
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+function closeOvOut(e,id){if(e.target===document.getElementById(id))closeOv(id);}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const bar=document.getElementById('install-bar');if(bar)bar.style.display='flex';});
+document.getElementById('install-btn')?.addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();const r=await deferredInstall.userChoice;if(r.outcome==='accepted')toast('📲 FlowGuard installed!','ok');deferredInstall=null;const bar=document.getElementById('install-bar');if(bar)bar.style.display='none';});
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();if(!document.getElementById('scr-app').classList.contains('hidden'))toggleTimer();}if(e.key==='r'||e.key==='R')resetTimer();if(e.key==='s'||e.key==='S')skipSession();if(e.key===',')openOv('ov-settings');if(e.key==='Escape'){['ov-settings','ov-pro','ov-privacy','ov-guide'].forEach(closeOv);}});
+function toast(msg,type='ok'){const t=document.getElementById('toast'),d=document.getElementById('tdot');document.getElementById('tmsg').textContent=msg;d.className='tdot'+(type==='warn'?' warn':type==='bad'?' bad':'');t.classList.add('show');clearTimeout(toastTmr);toastTmr=setTimeout(()=>t.classList.remove('show'),3200);}
+slowTick=setInterval(()=>{if(!st.running){nudges.forEach(n=>{if(!n.done)n.progress=Math.min(100,n.progress+.12);});renderNudges();}},4000);
+function initApp(){setGreeting();document.getElementById('set-focus').textContent=cfg.focus+'m';document.getElementById('set-short').textContent=cfg.short+'m';document.getElementById('set-long').textContent=cfg.long+'m';document.getElementById('set-goal').textContent=cfg.goal;document.getElementById('tog-auto').classList.toggle('on',cfg.autoBreak);document.getElementById('auto-lbl').textContent=cfg.autoBreak?'On':'Off';document.querySelectorAll('.mtab').forEach(t=>t.classList.toggle('on',t.dataset.mode===st.mode));document.getElementById('rlbl').textContent=st.mode==='focus'?'Focus':st.mode==='short'?'Short break':'Long break';setBreakMode(st.mode!=='focus');st.totalSec=(st.mode==='focus'?cfg.focus:st.mode==='short'?cfg.short:cfg.long)*60;st.remaining=st.totalSec;updateRing();renderNudges();updateStats();updateDots();applyPro();buildViz();if(typeof Notification!=='undefined'){if(Notification.permission==='granted'){st.notifGranted=true;document.getElementById('notif-bar').className='banner notif-banner ok';document.getElementById('notif-title').textContent='✓ Notifications enabled';document.getElementById('notif-sub').textContent='You\'ll get nudges even when the tab is hidden';document.getElementById('notif-btn').textContent='Enabled';}else if(Notification.permission==='denied'){document.getElementById('notif-bar').className='banner notif-banner off';}}document.getElementById('streak-num').textContent=st.streak;document.querySelectorAll('.sndbtn').forEach(b=>b.classList.remove('on'));const sndEl=document.getElementById('snd-'+st.sound);if(sndEl)sndEl.classList.add('on');setTimeout(()=>{if(st.streak>0)toast('🔥 '+st.streak+'-day streak! Keep going.','ok');else toast('👋 Welcome'+(st.name?' '+st.name:'')+'! Start your first session.','ok');},700);}
+(function boot(){const loaded=load();if(loaded&&st.obDone){showApp();}else{document.getElementById('scr-ob').classList.remove('hidden');}})();
+</script>
+</body>
+</html>
